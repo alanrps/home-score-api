@@ -70,6 +70,9 @@ Households:
 - `POST /households/join` — entra em um household via `inviteCode`
 - `GET /households/:householdId` — detalhes do household (exige ser membro)
 - `GET /households/:householdId/members` — lista membros
+- `PATCH /households/:householdId` — renomeia `{ name }` (só o dono)
+- `DELETE /households/:householdId/members/:userId` — sai da casa (o próprio) ou remove um membro (dono)
+- `DELETE /households/:householdId` — apaga o household e tudo dele (só o dono)
 
 Cômodos:
 - `POST /households/:householdId/rooms` — cria cômodo `{ name, emoji? }`
@@ -82,6 +85,7 @@ Tarefas:
   `simple`/`checklist`, padrão `simple` —, `recurrence`, `assignedUserId` e
   `roomId`, todos opcionais). Gera a 1ª ocorrência; uma checklist nasce sem itens.
 - `GET /households/:householdId/tasks` — lista tarefas com cômodo, ocorrências e itens de checklist
+- `PATCH /households/:householdId/tasks/:taskId` — edita título, categoria, pontos, recorrência, responsável, cômodo e prazo pendente (dono ou quem criou)
 - `POST /households/:householdId/tasks/:taskId/complete` — marca a
   ocorrência pendente como concluída e gera pontuação (pontos cheios no
   prazo, fração se atrasada, fração adicional se checklist parcial — as

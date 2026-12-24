@@ -9,7 +9,7 @@ export class HouseholdOwnerGuard implements CanActivate {
     const membership: HouseholdMember | undefined = request.householdMembership;
 
     if (!membership || membership.role !== 'owner') {
-      throw new ForbiddenException('Apenas o dono do household pode fazer isso.');
+      throw new ForbiddenException('Apenas o dono da casa pode fazer isso.');
     }
     return true;
   }

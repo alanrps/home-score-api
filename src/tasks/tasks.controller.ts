@@ -1,6 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
+import { HouseholdMember } from '../households/entities/household-member.entity';
 import { AddChecklistItemDto } from './dto/add-checklist-item.dto';
 import { ToggleChecklistItemDto } from './dto/toggle-checklist-item.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -21,6 +23,16 @@ export class TasksController {
   @Get()
   list(@Param('householdId') householdId: string) {
     return this.tasksService.listByHousehold(householdId);
+  }
+
+  @Patch(':taskId')
+  update(
+    @Param('householdId') householdId: string,
+    @Param('taskId') taskId: string,
+    @Req() request: { householdMembership: HouseholdMember },
+    @Body() dto: UpdateTaskDto,
+  ) {
+    return this.tasksService.update(householdId, taskId, request.householdMembership, dto);
   }
 
   @Post(':taskId/complete')

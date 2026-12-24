@@ -128,7 +128,7 @@ export class ScoringService {
     return entry;
   }
 
-  // Histórico transparente de lançamentos do household (princípio central do produto — seção 1).
+  // Histórico transparente de lançamentos da casa (princípio central do produto — seção 1).
   async listEntries(householdId: string): Promise<ScoreEntry[]> {
     return this.scoreRepo.find({
       where: { household: { id: householdId } },

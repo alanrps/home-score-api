@@ -28,7 +28,7 @@ export class HouseholdMemberGuard implements CanActivate {
     });
 
     if (!membership) {
-      throw new ForbiddenException('Você não é membro deste household.');
+      throw new ForbiddenException('Você não é membro desta casa.');
     }
 
     request.householdMembership = membership;

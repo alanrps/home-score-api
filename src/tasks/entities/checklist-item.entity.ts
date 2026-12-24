@@ -4,7 +4,7 @@ import { User } from '../../users/entities/user.entity';
 
 // Item de uma tarefa do tipo "checklist" (seção 3/4 do documento de
 // concepção) — ex.: "leite", "detergente" numa tarefa "Mercado". Qualquer
-// morador do household pode adicionar/marcar/remover itens.
+// morador da casa pode adicionar/marcar/remover itens.
 @Entity('checklist_items')
 export class ChecklistItem {
   @PrimaryGeneratedColumn('uuid')

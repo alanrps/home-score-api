@@ -1,10 +1,13 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task, TaskRecurrence, TaskAssignmentType, TaskType } from './entities/task.entity';
 import { TaskInstance, TaskInstanceStatus } from './entities/task-instance.entity';
 import { ChecklistItem } from './entities/checklist-item.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
+import { HouseholdMember, HouseholdRole } from '../households/entities/household-member.entity';
+import { Room } from '../rooms/entities/room.entity';
 import { User } from '../users/entities/user.entity';
 import { ScoringService } from '../scoring/scoring.service';
 import { HelpRequestsService } from '../help-requests/help-requests.service';
@@ -48,9 +51,65 @@ export class TasksService {
   async listByHousehold(householdId: string): Promise<Task[]> {
     return this.tasksRepo.find({
       where: { household: { id: householdId } },
-      relations: ['assignedUser', 'createdBy', 'room', 'instances', 'checklistItems', 'checklistItems.addedBy'],
+      relations: ['assignedUser', 'createdBy', 'room', 'instances', 'instances.completedBy', 'checklistItems', 'checklistItems.addedBy'],
       order: { createdAt: 'DESC' },
     });
+  }
+
+  async update(householdId: string, taskId: string, editor: HouseholdMember, dto: UpdateTaskDto): Promise<Task> {
+    const task = await this.tasksRepo.findOne({
+      where: { id: taskId, household: { id: householdId } },
+      relations: ['createdBy', 'assignedUser', 'room'],
+    });
+    if (!task) {
+      throw new NotFoundException('Tarefa não encontrada nesta casa.');
+    }
+    if (editor.role !== HouseholdRole.OWNER && task.createdBy?.id !== editor.user.id) {
+      throw new ForbiddenException('Só o dono da casa ou quem criou a tarefa pode editá-la.');
+    }
+
+    // Valida tudo antes de gravar. Responsável e cômodo precisam ser deste
+    // household, senão daria para referenciar dados de outro grupo.
+    const manager = this.tasksRepo.manager;
+    if (dto.assignedUserId) {
+      const member = await manager.findOne(HouseholdMember, {
+        where: { household: { id: householdId }, user: { id: dto.assignedUserId } },
+      });
+      if (!member) {
+        throw new BadRequestException('O responsável precisa ser membro desta casa.');
+      }
+    }
+    if (dto.roomId) {
+      const room = await manager.findOne(Room, { where: { id: dto.roomId, household: { id: householdId } } });
+      if (!room) {
+        throw new BadRequestException('Cômodo não encontrado nesta casa.');
+      }
+    }
+    const instance = dto.dueAt
+      ? await this.instancesRepo.findOne({
+          where: { task: { id: taskId }, status: TaskInstanceStatus.PENDING },
+          order: { dueAt: 'ASC' },
+        })
+      : null;
+    if (dto.dueAt && !instance) {
+      throw new BadRequestException('Não há ocorrência pendente para mudar o prazo.');
+    }
+
+    const { assignedUserId, roomId, dueAt, ...fields } = dto;
+    Object.assign(task, fields);
+    if (assignedUserId !== undefined) {
+      task.assignedUser = assignedUserId ? ({ id: assignedUserId } as any) : null;
+    }
+    if (roomId !== undefined) {
+      task.room = roomId ? ({ id: roomId } as any) : null;
+    }
+    await this.tasksRepo.save(task);
+
+    if (instance && dueAt) {
+      instance.dueAt = new Date(dueAt);
+      await this.instancesRepo.save(instance);
+    }
+    return task;
   }
 
   async addChecklistItem(householdId: string, taskId: string, addedBy: User, text: string): Promise<ChecklistItem> {
@@ -81,7 +140,7 @@ export class TasksService {
   private async findChecklistTaskOrThrow(householdId: string, taskId: string): Promise<Task> {
     const task = await this.tasksRepo.findOne({ where: { id: taskId, household: { id: householdId } } });
     if (!task) {
-      throw new NotFoundException('Tarefa não encontrada neste household.');
+      throw new NotFoundException('Tarefa não encontrada nesta casa.');
     }
     if (task.type !== TaskType.CHECKLIST) {
       throw new BadRequestException('Esta tarefa não é do tipo checklist.');
@@ -95,7 +154,7 @@ export class TasksService {
       relations: ['checklistItems'],
     });
     if (!task) {
-      throw new NotFoundException('Tarefa não encontrada neste household.');
+      throw new NotFoundException('Tarefa não encontrada nesta casa.');
     }
 
     const instance = await this.instancesRepo.findOne({

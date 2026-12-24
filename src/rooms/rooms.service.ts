@@ -25,7 +25,7 @@ export class RoomsService {
   async remove(householdId: string, roomId: string): Promise<void> {
     const room = await this.roomsRepo.findOne({ where: { id: roomId, household: { id: householdId } } });
     if (!room) {
-      throw new NotFoundException('Cômodo não encontrado neste household.');
+      throw new NotFoundException('Cômodo não encontrado nesta casa.');
     }
     // Tarefas ligadas a este cômodo ficam sem cômodo (Task.room é opcional,
     // onDelete: SET NULL na FK) — apagar um cômodo não apaga tarefas.
