@@ -19,7 +19,7 @@ export class UpdateTaskDto {
   @ValidateIf(present)
   @IsInt()
   @Min(1)
-  @Max(50)
+  @Max(10)
   basePoints?: number;
 
   @ValidateIf(present)

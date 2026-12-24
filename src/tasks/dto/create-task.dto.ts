@@ -15,7 +15,7 @@ export class CreateTaskDto {
 
   @IsInt()
   @Min(1)
-  @Max(50)
+  @Max(10)
   basePoints: number;
 
   @IsOptional()
